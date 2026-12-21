@@ -137,9 +137,11 @@ for f in (
     @eval $(f)(pdsa::ParallelDynamicalSystemAnalytic, args...; kw...) = $(f)(pdsa.ds, args...; kw...)
 end
 
-function successful_step(pdsa::ParallelDynamicalSystemAnalytic)
+function successful_step(pdsa::ParallelDynamicalSystemAnalytic{D, M}) where {D, M}
     if !isdiscretetime(pdsa)
-        return successful_step(pdsa.ds)
+        # The solver may report success for nested states with non-finite entries.
+        return successful_step(pdsa.ds) &&
+            (M || all(u -> all(isfinite, u), current_states(pdsa)))
     else
         return all(x -> (isfinite(x) && !isnan(x)), current_state(pdsa))
     end
